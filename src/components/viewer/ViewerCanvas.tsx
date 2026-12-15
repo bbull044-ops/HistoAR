@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   ContactShadows,
   Environment,
@@ -20,16 +20,16 @@ function Model() {
   const { actions } = useAnimations(animations, clone);
 
   useEffect(() => {
-  Object.values(actions).forEach((action) => {
-    action?.reset().fadeIn(0.5).play();
-  });
-
-  return () => {
     Object.values(actions).forEach((action) => {
-      action?.stop();
+      action?.reset().fadeIn(0.5).play();
     });
-  };
-}, [actions, animations]);
+
+    return () => {
+      Object.values(actions).forEach((action) => {
+        action?.stop();
+      });
+    };
+  }, [actions, animations]);
 
   useFrame(() => {
     if (!group.current) return;
@@ -47,6 +47,23 @@ function Model() {
   );
 }
 
+function Controls() {
+  const gl = useThree((state) => state.gl);
+
+  useEffect(() => {
+    gl.domElement.style.touchAction = "pan-y";
+  }, [gl]);
+
+  return (
+    <OrbitControls
+      enablePan={false}
+      enableZoom={false}
+      minPolarAngle={Math.PI / 2}
+      maxPolarAngle={Math.PI / 2}
+    />
+  );
+}
+
 export default function ViewerCanvas() {
   return (
     <Canvas
@@ -57,15 +74,9 @@ export default function ViewerCanvas() {
     >
       <ambientLight intensity={1} />
 
-      <directionalLight
-        position={[5, 8, 5]}
-        intensity={2}
-      />
+      <directionalLight position={[5, 8, 5]} intensity={2} />
 
-      <directionalLight
-        position={[-5, 4, -3]}
-        intensity={0.8}
-      />
+      <directionalLight position={[-5, 4, -3]} intensity={0.8} />
 
       <Suspense fallback={null}>
         <Model />
@@ -79,13 +90,7 @@ export default function ViewerCanvas() {
           scale={6}
         />
 
-        <OrbitControls
-          enablePan={false}
-          minPolarAngle={Math.PI / 2}
-          maxPolarAngle={Math.PI / 2}
-          minDistance={3}
-          maxDistance={5}
-        />
+        <Controls />
       </Suspense>
     </Canvas>
   );
